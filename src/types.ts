@@ -13,6 +13,8 @@ export type Pin = {
   enabled: boolean;
   notifyOnLeave: boolean;
   createdAt: string;
+  isShop?: boolean;
+  address?: string;
 };
 
 export type Note = {

@@ -1,6 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Header } from '../components/Header';
 import { Screen } from '../components/Screen';
+import { confirmDelete } from '../confirm';
 import { useNudger } from '../NudgerContext';
 import { colors, type } from '../theme';
 import { Pin } from '../types';
@@ -41,7 +42,7 @@ export function RemindersScreen({ onBack, onEdit }: Props) {
               <Pressable onPress={() => onEdit(pin)}>
                 <Text style={styles.action}>Edit</Text>
               </Pressable>
-              <Pressable onPress={() => void deletePin(pin.id)}>
+              <Pressable onPress={() => confirmDelete('Delete this reminder?', () => void deletePin(pin.id))}>
                 <Text style={styles.delete}>Delete</Text>
               </Pressable>
             </View>

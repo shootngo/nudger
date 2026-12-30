@@ -1,17 +1,21 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { useBackStep } from '../back';
 import { useNudger } from '../NudgerContext';
 import { colors, type } from '../theme';
 
 export function ArrivalOverlay() {
   const { arrival, pins, notes, dismissArrival } = useNudger();
+  const insets = useSafeAreaInsets();
+  useBackStep(Boolean(arrival), dismissArrival);
   if (!arrival) return null;
   const pin = pins.find((item) => item.id === arrival.pinId);
   if (!pin) return null;
   const openNotes = notes.filter((note) => note.pinId === pin.id && note.status === 'open');
 
   return (
-    <View style={styles.overlay}>
+    <View style={[styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
       <View style={styles.card}>
         <Text style={styles.kicker}>{arrival.kind === 'exit' ? 'Leaving the radius' : 'You are inside the radius'}</Text>
         <Text style={styles.title}>{pin.name}</Text>

@@ -11,15 +11,18 @@ import {
   loadNotes,
   loadPermissionsDone,
   loadPins,
+  loadShopState,
   loadTrails,
   markFired,
   saveActiveTrail,
   saveNotes,
   savePermissionsDone,
   savePins,
+  saveShopState,
   saveTrails,
   shouldFire,
 } from './storage';
+import { applyShopPin, defaultShopState, shopPin, ShopChoice, ShopId, ShopState } from './shop';
 import { Arrival, LatLng, Note, Pin, Trail, TRAIL_TASK, Waypoint } from './types';
 
 type Store = {
@@ -45,6 +48,10 @@ type Store = {
   addWaypoint: (name: string) => Promise<void>;
   renameTrail: (id: string, name: string) => Promise<void>;
   deleteTrail: (id: string) => Promise<void>;
+  shop: ShopState;
+  selectShop: (id: ShopId) => Promise<void>;
+  setShopRadius: (miles: number) => Promise<void>;
+  setOtherShop: (shop: ShopChoice) => Promise<void>;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -65,6 +72,7 @@ export function NudgerProvider({ children }: { children: ReactNode }) {
   const [here, setHere] = useState<LatLng | null>(null);
   const [arrival, setArrival] = useState<Arrival | null>(null);
   const [geofenceNote, setGeofenceNote] = useState('');
+  const [shop, setShop] = useState<ShopState>(defaultShopState());
   const insideRef = useRef<Record<string, boolean>>({});
 
   const persistPins = useCallback(async (next: Pin[]) => {
@@ -89,7 +97,9 @@ export function NudgerProvider({ children }: { children: ReactNode }) {
       await prepareNotifications();
       if (demo) {
         if (!cancelled) {
-          setPins(demoPins);
+          const demoShop = defaultShopState();
+          setShop(demoShop);
+          setPins(applyShopPin(demoPins, demoShop));
           setNotes(demoNotes);
           setTrails([demoTrail]);
           setActiveTrail({ ...demoTrail, endedAt: null, name: 'Stand walk' });
@@ -101,16 +111,30 @@ export function NudgerProvider({ children }: { children: ReactNode }) {
         }
         return;
       }
-      const [savedPins, savedNotes, savedTrails, savedActive, done] = await Promise.all([
+      const [savedPins, savedNotes, savedTrails, savedActive, done, savedShop] = await Promise.all([
         loadPins(),
         loadNotes(),
         loadTrails(),
         loadActiveTrail(),
         loadPermissionsDone(),
+        loadShopState(defaultShopState()),
       ]);
       if (cancelled) return;
-      setPins(savedPins);
-      setNotes(savedNotes);
+      const nextShop = { ...defaultShopState(), ...savedShop, radii: { ...defaultShopState().radii, ...savedShop.radii } };
+      const nextPins = applyShopPin(savedPins, nextShop);
+      const currentShop = shopPin(nextPins);
+      const nextNotes = currentShop
+        ? savedNotes.map((note) => {
+            const tied = savedPins.find((pin) => pin.id === note.pinId);
+            return tied?.isShop || note.pinId === 'shop-dobbs' || note.pinId === 'dobbs' ? { ...note, pinId: currentShop.id } : note;
+          })
+        : savedNotes;
+      await savePins(nextPins);
+      await saveNotes(nextNotes);
+      await saveShopState(nextShop);
+      setShop(nextShop);
+      setPins(nextPins);
+      setNotes(nextNotes);
       setTrails(savedTrails);
       setActiveTrail(savedActive);
       setPermissionsDone(done);
@@ -225,12 +249,26 @@ export function NudgerProvider({ children }: { children: ReactNode }) {
     await refreshLocation();
   }, [refreshLocation]);
 
+  const commitShop = useCallback(async (nextShop: ShopState) => {
+    const previousShopId = shopPin(pins)?.id;
+    const nextPins = applyShopPin(pins, nextShop);
+    const nextId = shopPin(nextPins)?.id;
+    const nextNotes = nextId
+      ? notes.map((note) => (note.pinId && note.pinId === previousShopId ? { ...note, pinId: nextId } : note))
+      : notes;
+    setShop(nextShop);
+    await persistPins(nextPins);
+    await persistNotes(nextNotes);
+    if (!demo) await saveShopState(nextShop);
+  }, [pins, notes, persistPins, persistNotes, demo]);
+
   const value = useMemo<Store>(() => ({
     ready,
     demo,
     permissionsDone,
     pins,
     notes,
+    shop,
     trails,
     activeTrail,
     here,
@@ -321,9 +359,19 @@ export function NudgerProvider({ children }: { children: ReactNode }) {
       setTrails(next);
       if (!demo) await saveTrails(next);
     },
+    selectShop: async (id) => {
+      if (id === 'other' && !shop.other) return;
+      await commitShop({ ...shop, selectedId: id });
+    },
+    setShopRadius: async (miles) => {
+      await commitShop({ ...shop, radii: { ...shop.radii, [shop.selectedId]: miles } });
+    },
+    setOtherShop: async (choice) => {
+      await commitShop({ ...shop, selectedId: 'other', other: { ...choice, id: 'other' } });
+    },
   }), [
-    ready, demo, permissionsDone, pins, notes, trails, activeTrail, here, arrival, geofenceNote,
-    finishPermissions, refreshLocation, persistPins, persistNotes,
+    ready, demo, permissionsDone, pins, notes, shop, trails, activeTrail, here, arrival, geofenceNote,
+    finishPermissions, refreshLocation, persistPins, persistNotes, commitShop,
   ]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

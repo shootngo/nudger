@@ -19,7 +19,7 @@ export const MAP_HTML = `<!DOCTYPE html>
   <div id="map"></div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const map = L.map('map', { zoomControl: true }).setView([35.117, -90.025], 12);
+    const map = L.map('map', { zoomControl: true }).setView([35.117, -90.025], 13);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
       attribution: 'Tiles &copy; Esri',
       maxZoom: 19
@@ -33,10 +33,10 @@ export const MAP_HTML = `<!DOCTYPE html>
     map.on('contextmenu', (e) => send('longpress', e.latlng));
     window.updateMap = function(state) {
       layers.clearLayers();
-      if (state.path && state.path.length > 1) {
+      if (state.center) {
+        map.setView([state.center.latitude, state.center.longitude], state.zoom || 13);
+      } else if (state.path && state.path.length > 1) {
         map.fitBounds(state.path.map((p) => [p.latitude, p.longitude]), { padding: [28, 28], maxZoom: 15 });
-      } else if (state.center) {
-        map.setView([state.center.latitude, state.center.longitude], state.zoom || map.getZoom());
       }
       (state.circles || []).forEach((circle) => {
         L.circle([circle.latitude, circle.longitude], {
@@ -57,6 +57,7 @@ export const MAP_HTML = `<!DOCTYPE html>
       });
       setTimeout(() => map.invalidateSize(), 50);
     };
+    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'ready' }));
   </script>
 </body>
 </html>`;

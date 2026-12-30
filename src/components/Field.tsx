@@ -7,9 +7,19 @@ type Props = {
   onChangeText: (value: string) => void;
   placeholder?: string;
   multiline?: boolean;
+  onSubmitEditing?: () => void;
+  keyboardType?: 'default' | 'email-address' | 'numeric';
 };
 
-export function Field({ label, value, onChangeText, placeholder, multiline }: Props) {
+export function Field({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  multiline,
+  onSubmitEditing,
+  keyboardType = 'default',
+}: Props) {
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
@@ -19,6 +29,11 @@ export function Field({ label, value, onChangeText, placeholder, multiline }: Pr
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
         multiline={multiline}
+        onSubmitEditing={onSubmitEditing}
+        keyboardType={keyboardType}
+        autoCapitalize="words"
+        autoCorrect={false}
+        returnKeyType={onSubmitEditing ? 'search' : 'done'}
         style={[styles.input, multiline && styles.multi]}
       />
     </View>

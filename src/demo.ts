@@ -6,12 +6,14 @@ export const demoPins: Pin[] = [
   {
     id: 'dobbs',
     name: 'Dobbs Peterbilt',
-    latitude: 35.0896,
-    longitude: -90.0368,
+    address: '1745 E Brooks Rd, Memphis, TN 38116',
+    latitude: 35.060254,
+    longitude: -90.005462,
     radiusMiles: 1,
-    reminder: 'Ask about the marker light and the front-end alignment.',
+    reminder: 'At Dobbs — check your shop notes',
     enabled: true,
     notifyOnLeave: false,
+    isShop: true,
     createdAt: '2026-12-20T12:00:00.000Z',
   },
   {

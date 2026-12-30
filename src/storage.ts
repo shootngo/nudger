@@ -8,6 +8,7 @@ const KEYS = {
   activeTrail: 'nudger.activeTrail',
   permissions: 'nudger.permissionsDone',
   fired: 'nudger.fired',
+  shop: 'nudger.shop',
 } as const;
 
 async function readJson<T>(key: string, fallback: T): Promise<T> {
@@ -71,6 +72,14 @@ export async function shouldFire(pinId: string, kind: 'enter' | 'exit'): Promise
   const key = `${pinId}:${kind}`;
   const last = fired[key] ?? 0;
   return Date.now() - last > 10 * 60 * 1000;
+}
+
+export async function loadShopState<T>(fallback: T): Promise<T> {
+  return readJson<T>(KEYS.shop, fallback);
+}
+
+export async function saveShopState(state: unknown): Promise<void> {
+  await AsyncStorage.setItem(KEYS.shop, JSON.stringify(state));
 }
 
 export async function markFired(pinId: string, kind: 'enter' | 'exit'): Promise<void> {

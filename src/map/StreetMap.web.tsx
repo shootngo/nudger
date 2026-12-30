@@ -4,7 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { StreetMapProps } from './types';
 
-export function StreetMap({ center, markers, circles = [], path = [], onPress, onLongPress }: StreetMapProps) {
+export function StreetMap({ center, markers, circles = [], path = [], zoom = 13, onPress, onLongPress }: StreetMapProps) {
   const host = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
@@ -43,14 +43,7 @@ export function StreetMap({ center, markers, circles = [], path = [], onPress, o
     const layers = layerRef.current;
     if (!map || !layers) return;
     layers.clearLayers();
-    if (path.length > 1) {
-      map.fitBounds(
-        path.map((point) => [point.latitude, point.longitude] as [number, number]),
-        { padding: [28, 28], maxZoom: 15 },
-      );
-    } else {
-      map.setView([center.latitude, center.longitude], map.getZoom() || 13);
-    }
+    map.setView([center.latitude, center.longitude], zoom);
     circles.forEach((circle) => {
       L.circle([circle.latitude, circle.longitude], {
         radius: circle.radiusMeters,
@@ -80,7 +73,7 @@ export function StreetMap({ center, markers, circles = [], path = [], onPress, o
         .addTo(layers);
     });
     map.invalidateSize();
-  }, [center, markers, circles, path]);
+  }, [center, markers, circles, path, zoom]);
 
   return (
     <View style={styles.wrap}>

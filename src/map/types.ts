@@ -17,6 +17,7 @@ export type StreetMapProps = {
   markers: MapMarker[];
   circles?: MapCircle[];
   path?: LatLng[];
+  zoom?: number;
   onPress?: (point: LatLng) => void;
   onLongPress?: (point: LatLng) => void;
 };

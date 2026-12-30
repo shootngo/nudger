@@ -4,6 +4,8 @@ import { Field } from '../components/Field';
 import { Header } from '../components/Header';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
+import { useBackStep } from '../back';
+import { confirmDelete } from '../confirm';
 import { bearingDegrees, compassLabel, distanceMeters, formatDistance, pathDistanceMeters } from '../geo';
 import { StreetMap } from '../map/StreetMap';
 import { useNudger } from '../NudgerContext';
@@ -19,6 +21,18 @@ export function TrailScreen({ onBack }: Props) {
   const [renameId, setRenameId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [error, setError] = useState('');
+  const stepBack = () => {
+    if (mode === 'back') {
+      setMode(follow ? 'follow' : 'record');
+      return;
+    }
+    if (mode === 'record' || mode === 'follow') {
+      setMode('list');
+      return;
+    }
+    onBack();
+  };
+  useBackStep(mode !== 'list', stepBack);
 
   const shown = mode === 'follow' ? follow : activeTrail;
   const start = shown?.points[0] ?? null;
@@ -63,7 +77,7 @@ export function TrailScreen({ onBack }: Props) {
     const walked = pathDistanceMeters(path);
     return (
       <Screen>
-        <Header title={mode === 'back' ? 'Back to truck' : mode === 'follow' ? shown?.name ?? 'Trail' : 'Trail'} onBack={() => setMode('list')} />
+        <Header title={mode === 'back' ? 'Back to truck' : mode === 'follow' ? shown?.name ?? 'Trail' : 'Trail'} onBack={stepBack} />
         {Platform.OS === 'web' ? (
           <Text style={styles.banner}>On the web, trail recording works only while this page is open.</Text>
         ) : (
@@ -72,6 +86,7 @@ export function TrailScreen({ onBack }: Props) {
         <View style={styles.map}>
           <StreetMap
             center={live ?? start ?? { latitude: 35.117, longitude: -90.025 }}
+            zoom={15}
             markers={markers}
             path={path}
           />
@@ -153,7 +168,7 @@ export function TrailScreen({ onBack }: Props) {
               >
                 <Text style={styles.action}>{renameId === trail.id ? 'Save name' : 'Rename'}</Text>
               </Pressable>
-              <Pressable onPress={() => void deleteTrail(trail.id)}>
+              <Pressable onPress={() => confirmDelete('Delete this trail?', () => void deleteTrail(trail.id))}>
                 <Text style={styles.delete}>Delete</Text>
               </Pressable>
             </View>
