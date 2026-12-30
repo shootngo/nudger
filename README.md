@@ -1,31 +1,49 @@
 # Nudger
 
-Drop a pin, set a radius, get a reminder when you arrive. Location reminders plus a maintenance log for the truck.
+Drop a pin, set a radius, get a reminder when you arrive. Location reminders, a truck maintenance log, and a trail back to where you parked.
 
-This branch is the **visual mockup** for Frank to approve the look. Screens use sample data. Geofencing, the Android APK, and web deployment wait until that look is approved.
+Data stays on the phone. No account.
 
-## Look at the mockup
+## What it does
+
+- **Map** — real street map. Tap or long-press to drop a pin, or search an address. Name it, set a radius (default 1 mile), write a reminder, and optionally remind on leave.
+- **Reminders** — every pin, with on/off, edit, and delete.
+- **Maintenance Log** — dated shop notes, optionally tied to a pin. Arriving at that pin surfaces the open notes.
+- **Quick-add** — one tap drops a pin at the current location and asks for the reminder.
+- **Trail** — Start Trail marks the truck, records the walk, and lets you drop waypoints such as Stand or Feeder. Back to truck shows the path, distance, and direction. Saved trails can be reopened, renamed, and deleted.
+
+Pin reminders use the OS geofence (`expo-location` `startGeofencingAsync`), not continuous GPS. Android allows about 100 geofences and iOS about 20; Nudger registers the nearest enabled pins and refreshes that set from your last known location.
+
+Trail recording asks for a point about every 8 meters or 8 seconds while you are moving, and skips points while you are standing still. On Android a foreground-service notification stays up while a trail is recording, including with the screen off.
+
+## Web limits
+
+The web build is for iPhone friends who add it to the home screen from Safari. Browsers cannot run background geofencing or keep recording with the screen off. On the web, reminders and trail recording work only while the page is open. The app says so on screen.
+
+## Android APK
 
 ```sh
 npm install
-npx expo start --web
+npx expo prebuild --platform android
+cd android
+./gradlew :app:assembleRelease --no-configure-on-demand
 ```
 
-Open the web preview, or jump to a screen:
+APK: `android/app/build/outputs/apk/release/app-release.apk`
 
-- `?screen=home`
-- `?screen=map`
-- `?screen=quick`
-- `?screen=reminders`
-- `?screen=maintenance`
-- `?screen=arrival`
+EAS profiles in `eas.json` match the preview APK flow used by nestor-assistant. iOS bundle id is set, but an Apple Developer account is not configured.
 
-Phone-size stills are in [docs/mockups](./docs/mockups).
+## Web
 
-## Stack
+```sh
+npx expo export -p web
+```
 
-Same pattern as [nestor-assistant](https://github.com/shootngo/nestor-assistant): Expo, React Native, TypeScript, `app.json`, and EAS APK profiles in `eas.json`. Native Android folders stay generated, not committed.
+GitHub Pages serves the export from the `gh-pages` branch at `/nudger`.
 
-## Not in this mockup
+## Pixel install
 
-Background geofencing, permissions, local storage, the sideload APK, and GitHub Pages.
+1. Copy the APK to the Pixel.
+2. Open it and allow install from that source if Android asks.
+3. Open Nudger. Allow notifications, then location while using the app, then location all the time.
+4. Leave battery optimization off for Nudger if trail recording stops in the woods.

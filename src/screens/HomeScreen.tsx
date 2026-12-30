@@ -1,16 +1,22 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BigButton } from '../components/BigButton';
 import { Screen } from '../components/Screen';
+import { useNudger } from '../NudgerContext';
 import { colors, type } from '../theme';
 
+export type AppScreen = 'map' | 'reminders' | 'maintenance' | 'quick' | 'trail';
+
 type Props = {
-  onOpen: (screen: 'map' | 'reminders' | 'maintenance' | 'quick') => void;
+  onOpen: (screen: AppScreen) => void;
 };
 
 export function HomeScreen({ onOpen }: Props) {
+  const { pins, geofenceNote, activeTrail } = useNudger();
+  const onCount = pins.filter((pin) => pin.enabled).length;
+
   return (
     <Screen>
-      <View style={styles.body}>
+      <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.brand}>
           <Image source={require('../../assets/icon.png')} style={styles.icon} />
           <Text style={styles.name}>Nudger</Text>
@@ -20,10 +26,11 @@ export function HomeScreen({ onOpen }: Props) {
         <View style={styles.buttons}>
           <BigButton label="Map" hint="Drop a pin and set a radius" onPress={() => onOpen('map')} />
           <BigButton label="Reminders" hint="Every pin and its reminder" onPress={() => onOpen('reminders')} />
+          <BigButton label="Maintenance Log" hint="Shop notes for the truck" onPress={() => onOpen('maintenance')} />
           <BigButton
-            label="Maintenance Log"
-            hint="Shop notes for the truck"
-            onPress={() => onOpen('maintenance')}
+            label="Trail"
+            hint={activeTrail && !activeTrail.endedAt ? 'Recording your walk' : 'Mark the truck and walk back'}
+            onPress={() => onOpen('trail')}
           />
           <BigButton
             label="Quick-add"
@@ -33,52 +40,58 @@ export function HomeScreen({ onOpen }: Props) {
           />
         </View>
 
-        <Text style={styles.foot}>3 pins on this phone · sample data</Text>
-      </View>
+        <Text style={styles.foot}>
+          {onCount} pin{onCount === 1 ? '' : 's'} on · stored on this phone
+        </Text>
+        {geofenceNote ? <Text style={styles.note}>{geofenceNote}</Text> : null}
+      </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   body: {
-    flex: 1,
     paddingHorizontal: 18,
-    paddingBottom: 18,
+    paddingBottom: 24,
   },
   brand: {
     alignItems: 'center',
-    paddingTop: 8,
-    paddingBottom: 18,
+    paddingTop: 4,
+    paddingBottom: 14,
   },
   icon: {
-    width: 124,
-    height: 124,
-    borderRadius: 30,
+    width: 92,
+    height: 92,
+    borderRadius: 22,
     borderWidth: 2,
     borderColor: colors.glowMid,
   },
   name: {
-    marginTop: 12,
+    marginTop: 8,
     color: colors.text,
     fontSize: type.wordmark,
     fontWeight: '800',
-    letterSpacing: 0.4,
   },
   tag: {
-    marginTop: 4,
+    marginTop: 2,
     color: colors.glow,
     fontSize: type.body,
     fontWeight: '600',
   },
-  buttons: {
-    gap: 12,
-  },
+  buttons: { gap: 10 },
   foot: {
-    marginTop: 'auto',
+    marginTop: 16,
     textAlign: 'center',
     color: colors.textMuted,
     fontSize: type.caption,
     fontWeight: '600',
-    paddingTop: 16,
+  },
+  note: {
+    marginTop: 8,
+    textAlign: 'center',
+    color: colors.glow,
+    fontSize: type.caption,
+    fontWeight: '600',
+    lineHeight: 20,
   },
 });
