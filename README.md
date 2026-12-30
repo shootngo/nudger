@@ -39,7 +39,7 @@ EAS profiles in `eas.json` match the preview APK flow used by nestor-assistant. 
 npx expo export -p web
 ```
 
-GitHub Pages serves the export from the `gh-pages` branch at `/nudger`.
+The web export is on the `gh-pages` branch. GitHub Pages has to be turned on once for this repository: Settings → Pages → Deploy from branch `gh-pages` / root. After that the site is `https://shootngo.github.io/nudger/`.
 
 ## Pixel install
 
